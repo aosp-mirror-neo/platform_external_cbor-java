@@ -8,11 +8,12 @@ third_party {
     type: HOMEPAGE
     value: "https://github.com/c-rack/cbor-java"
   }
-  url {
-    type: GIT
+  identifier {
+    type: "Git"
     value: "https://github.com/c-rack/cbor-java.git"
+    version: "48f6b61dfe48eaeca24f799f632e74f138afb07b"
+    closest_version: "v0.8"
   }
-  version: "v0.8"
   last_upgrade_date { year: 2020 month: 1 day: 6 }
   license_type: NOTICE
 }
