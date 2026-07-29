@@ -1,19 +1,20 @@
-name: "cbor-java"
-description:
-    "A Java 7 implementation of RFC 7049: Concise Binary Object Representation "
-    "(CBOR)"
+# This project was upgraded with external_updater.
+# Usage: tools/external_updater/updater.sh update external/cbor-java
+# For more info, check https://cs.android.com/android/platform/superproject/main/+/main:tools/external_updater/README.md
 
+name: "cbor-java"
+description: "A Java 7 implementation of RFC 7049: Concise Binary Object Representation (CBOR)"
 third_party {
-  url {
-    type: HOMEPAGE
-    value: "https://github.com/c-rack/cbor-java"
+  license_type: NOTICE
+  last_upgrade_date {
+    year: 2026
+    month: 7
+    day: 29
   }
+  homepage: "https://github.com/c-rack/cbor-java"
   identifier {
     type: "Git"
     value: "https://github.com/c-rack/cbor-java.git"
-    version: "48f6b61dfe48eaeca24f799f632e74f138afb07b"
-    closest_version: "v0.8"
+    version: "5feddf255a64941faab6cd0367fdaa3b6a669430"
   }
-  last_upgrade_date { year: 2020 month: 1 day: 6 }
-  license_type: NOTICE
 }

@@ -4,10 +4,10 @@ import co.nstant.in.cbor.model.Array;
 import co.nstant.in.cbor.model.DataItem;
 import co.nstant.in.cbor.model.Map;
 
-public class MapBuilder<T extends AbstractBuilder<?>> extends
-                AbstractBuilder<T> {
+public class MapBuilder<T extends AbstractBuilder<?>> extends AbstractBuilder<T> {
 
     private final Map map;
+    private DataItem lastItem = null;
 
     public MapBuilder(T parent, Map map) {
         super(parent);
@@ -16,6 +16,7 @@ public class MapBuilder<T extends AbstractBuilder<?>> extends
 
     public MapBuilder<T> put(DataItem key, DataItem value) {
         map.put(key, value);
+        lastItem = value;
         return this;
     }
 
@@ -134,10 +135,26 @@ public class MapBuilder<T extends AbstractBuilder<?>> extends
     }
 
     public MapBuilder<MapBuilder<T>> startMap(DataItem key) {
+        return startMap(key, true);
+    }
+
+    private MapBuilder<MapBuilder<T>> startMap(DataItem key, boolean chunked) {
         Map nestedMap = new Map();
-        nestedMap.setChunked(true);
+        nestedMap.setChunked(chunked);
         put(key, nestedMap);
         return new MapBuilder<>(this, nestedMap);
+    }
+
+    public MapBuilder<MapBuilder<T>> startMapNotChunked(DataItem key) {
+        return startMap(key, false);
+    }
+
+    public MapBuilder<T> tagged(long tag) {
+        if (lastItem == null) {
+            throw new IllegalStateException("Can't add a tag before adding an item");
+        }
+        lastItem.getOuterTaggable().setTag(tag);
+        return this;
     }
 
     public MapBuilder<MapBuilder<T>> startMap(long key) {
@@ -148,8 +165,23 @@ public class MapBuilder<T extends AbstractBuilder<?>> extends
         return startMap(convert(key));
     }
 
+    public MapBuilder<MapBuilder<T>> startMapNotChunked(long key) {
+        return startMap(convert(key), false);
+    }
+
+    public MapBuilder<MapBuilder<T>> startMapNotChunked(String key) {
+        return startMap(convert(key), false);
+    }
+
     public T end() {
         return getParent();
     }
 
+    public MapEntryBuilder<MapBuilder<T>> addKey(long key) {
+        return new MapEntryBuilder<>(this, convert(key));
+    }
+
+    public MapEntryBuilder<MapBuilder<T>> addKey(String key) {
+        return new MapEntryBuilder<>(this, convert(key));
+    }
 }

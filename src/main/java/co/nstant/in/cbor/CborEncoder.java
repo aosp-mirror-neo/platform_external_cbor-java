@@ -1,17 +1,11 @@
 package co.nstant.in.cbor;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.util.List;
 import java.util.Objects;
 
-import co.nstant.in.cbor.encoder.ArrayEncoder;
-import co.nstant.in.cbor.encoder.ByteStringEncoder;
-import co.nstant.in.cbor.encoder.MapEncoder;
-import co.nstant.in.cbor.encoder.NegativeIntegerEncoder;
-import co.nstant.in.cbor.encoder.SpecialEncoder;
-import co.nstant.in.cbor.encoder.TagEncoder;
-import co.nstant.in.cbor.encoder.UnicodeStringEncoder;
-import co.nstant.in.cbor.encoder.UnsignedIntegerEncoder;
 import co.nstant.in.cbor.model.Array;
 import co.nstant.in.cbor.model.ByteString;
 import co.nstant.in.cbor.model.DataItem;
@@ -28,39 +22,25 @@ import co.nstant.in.cbor.model.UnsignedInteger;
  */
 public class CborEncoder {
 
-    private final UnsignedIntegerEncoder unsignedIntegerEncoder;
-    private final NegativeIntegerEncoder negativeIntegerEncoder;
-    private final ByteStringEncoder byteStringEncoder;
-    private final UnicodeStringEncoder unicodeStringEncoder;
-    private final ArrayEncoder arrayEncoder;
-    private final MapEncoder mapEncoder;
-    private final TagEncoder tagEncoder;
-    private final SpecialEncoder specialEncoder;
+    private CborOutputStream cborOutputStream;
 
     /**
      * Initialize a new encoder which writes the binary encoded data to an
      * {@link OutputStream}.
+     *
+     * @param outputStream the {@link OutputStream} to write the encoded data to
      */
     public CborEncoder(OutputStream outputStream) {
         Objects.requireNonNull(outputStream);
-        unsignedIntegerEncoder = new UnsignedIntegerEncoder(this, outputStream);
-        negativeIntegerEncoder = new NegativeIntegerEncoder(this, outputStream);
-        byteStringEncoder = new ByteStringEncoder(this, outputStream);
-        unicodeStringEncoder = new UnicodeStringEncoder(this, outputStream);
-        arrayEncoder = new ArrayEncoder(this, outputStream);
-        mapEncoder = new MapEncoder(this, outputStream);
-        tagEncoder = new TagEncoder(this, outputStream);
-        specialEncoder = new SpecialEncoder(this, outputStream);
+        cborOutputStream = new CborOutputStream(outputStream);
     }
 
     /**
      * Encode a list of {@link DataItem}s, also known as a stream.
      *
-     * @param dataItems
-     *            a list of {@link DataItem}s
-     * @throws CborException
-     *             if the {@link DataItem}s could not be encoded or there was an
-     *             problem with the {@link OutputStream}.
+     * @param dataItems a list of {@link DataItem}s
+     * @throws CborException if the {@link DataItem}s could not be encoded or there
+     *                       was an problem with the {@link OutputStream}.
      */
     public void encode(List<DataItem> dataItems) throws CborException {
         for (DataItem dataItem : dataItems) {
@@ -71,51 +51,63 @@ public class CborEncoder {
     /**
      * Encode a single {@link DataItem}.
      *
-     * @param dataItem
-     *            the {@link DataItem} to encode. If null, encoder encodes a
-     *            {@link SimpleValue} NULL value.
-     * @throws CborException
-     *             if {@link DataItem} could not be encoded or there was an
-     *             problem with the {@link OutputStream}.
+     * @param dataItem the {@link DataItem} to encode. If null, encoder encodes a
+     *                 {@link SimpleValue} NULL value.
+     * @throws CborException if {@link DataItem} could not be encoded or there was
+     *                       an problem with the {@link OutputStream}.
      */
     public void encode(DataItem dataItem) throws CborException {
-        if (dataItem == null) {
-            dataItem = SimpleValue.NULL;
+        try {
+            cborOutputStream.writeDataItem(dataItem);
+        } catch (IOException ioException) {
+            throw new CborException(ioException);
         }
+    }
 
-        if (dataItem.hasTag()) {
-            Tag tagDi = dataItem.getTag();
-            tagEncoder.encode(tagDi);
-        }
+    public boolean isCanonical() {
+        return cborOutputStream.isCanonical();
+    }
 
-        switch (dataItem.getMajorType()) {
-        case UNSIGNED_INTEGER:
-            unsignedIntegerEncoder.encode((UnsignedInteger) dataItem);
-            break;
-        case NEGATIVE_INTEGER:
-            negativeIntegerEncoder.encode((NegativeInteger) dataItem);
-            break;
-        case BYTE_STRING:
-            byteStringEncoder.encode((ByteString) dataItem);
-            break;
-        case UNICODE_STRING:
-            unicodeStringEncoder.encode((UnicodeString) dataItem);
-            break;
-        case ARRAY:
-            arrayEncoder.encode((Array) dataItem);
-            break;
-        case MAP:
-            mapEncoder.encode((Map) dataItem);
-            break;
-        case SPECIAL:
-            specialEncoder.encode((Special) dataItem);
-            break;
-        case TAG:
-            tagEncoder.encode((Tag) dataItem);
-            break;
-        default:
-            throw new CborException("Unknown major type");
+    public CborEncoder nonCanonical() {
+        cborOutputStream.setCanonical(false);
+        return this;
+    }
+
+    /**
+     * Encode a list of {@link DataItem}s, also known as a stream, to a byte array.
+     *
+     * @param dataItems a list of {@link DataItem}s
+     */
+    public static byte[] encodeToBytes(List<DataItem> dataItems) {
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+        CborOutputStream cborOutputStream = new CborOutputStream(byteArrayOutputStream);
+        try {
+            for (DataItem dataItem : dataItems) {
+                cborOutputStream.writeDataItem(dataItem);
+            }
+        } catch (IOException ioException) {
+            // A ByteArrayOutputStream does not actually throw an IOException.
+            throw new AssertionError(ioException);
         }
+        return byteArrayOutputStream.toByteArray();
+    }
+
+    /**
+     * Encode a single {@link DataItem} to a byte array.
+     *
+     * @param dataItem the {@link DataItem} to encode. If null, encoder encodes a
+     *                 {@link SimpleValue} NULL value.
+     */
+    public static byte[] encodeToBytes(DataItem dataItem) {
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+        CborOutputStream cborOutputStream = new CborOutputStream(byteArrayOutputStream);
+        try {
+            cborOutputStream.writeDataItem(dataItem);
+        } catch (IOException ioException) {
+            // A ByteArrayOutputStream does not actually throw an IOException.
+            throw new AssertionError(ioException);
+        }
+        return byteArrayOutputStream.toByteArray();
     }
 
 }

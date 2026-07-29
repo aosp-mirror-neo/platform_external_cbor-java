@@ -49,19 +49,14 @@ public class ByteStringDecoder extends AbstractDecoder<ByteString> {
                     bytes.write(byteArray, 0, byteArray.length);
                 }
             } else {
-                throw new CborException("Unexpected major type "
-                        + majorType);
+                throw new CborException("Unexpected major type " + majorType);
             }
         }
         return new ByteString(bytes.toByteArray());
     }
 
     private ByteString decodeFixedLength(long length) throws CborException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream((int) length);
-        for (long i = 0; i < length; i++) {
-            bytes.write(nextSymbol());
-        }
-        return new ByteString(bytes.toByteArray());
+        return new ByteString(decodeBytes(length));
     }
 
 }

@@ -3,6 +3,7 @@ package co.nstant.in.cbor;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
@@ -49,7 +50,9 @@ public class CborDecoder {
 
     /**
      * Initialize a new decoder which reads the binary encoded data from an
-     * {@link InputStream}.
+     * {@link OutputStream}.
+     * 
+     * @param inputStream the {@link OutputStream} to read the data from
      */
     public CborDecoder(InputStream inputStream) {
         Objects.requireNonNull(inputStream);
@@ -67,11 +70,9 @@ public class CborDecoder {
     /**
      * Convenience method to decode a byte array directly.
      *
-     * @param bytes
-     *            the CBOR encoded data
+     * @param bytes the CBOR encoded data
      * @return a list of {@link DataItem}s
-     * @throws CborException
-     *             if decoding failed
+     * @throws CborException if decoding failed
      */
     public static List<DataItem> decode(byte[] bytes) throws CborException {
         return new CborDecoder(new ByteArrayInputStream(bytes)).decode();
@@ -81,8 +82,7 @@ public class CborDecoder {
      * Decode the {@link InputStream} to a list of {@link DataItem}s.
      *
      * @return the list of {@link DataItem}s
-     * @throws CborException
-     *             if decoding failed
+     * @throws CborException if decoding failed
      */
     public List<DataItem> decode() throws CborException {
         List<DataItem> dataItems = new LinkedList<>();
@@ -94,13 +94,11 @@ public class CborDecoder {
     }
 
     /**
-     * Streaming decoding of an input stream. On each decoded DataItem, the
-     * callback listener is invoked.
+     * Streaming decoding of an input stream. On each decoded DataItem, the callback
+     * listener is invoked.
      *
-     * @param dataItemListener
-     *            the callback listener
-     * @throws CborException
-     *             if decoding failed
+     * @param dataItemListener the callback listener
+     * @throws CborException if decoding failed
      */
     public void decode(DataItemListener dataItemListener) throws CborException {
         Objects.requireNonNull(dataItemListener);
@@ -115,8 +113,7 @@ public class CborDecoder {
      * Decodes exactly one DataItem from the input stream.
      *
      * @return a {@link DataItem} or null if end of stream has reached.
-     * @throws CborException
-     *             if decoding failed
+     * @throws CborException if decoding failed
      */
     public DataItem decodeNext() throws CborException {
         int symbol;
@@ -161,7 +158,6 @@ public class CborDecoder {
                     return next;
                 }
             }
-        case INVALID:
         default:
             throw new CborException("Not implemented major type " + symbol);
         }
@@ -245,8 +241,7 @@ public class CborDecoder {
         return autoDecodeInfinitiveByteStrings;
     }
 
-    public void setAutoDecodeInfinitiveByteStrings(
-        boolean autoDecodeInfinitiveByteStrings) {
+    public void setAutoDecodeInfinitiveByteStrings(boolean autoDecodeInfinitiveByteStrings) {
         this.autoDecodeInfinitiveByteStrings = autoDecodeInfinitiveByteStrings;
     }
 
@@ -254,8 +249,7 @@ public class CborDecoder {
         return autoDecodeInfinitiveUnicodeStrings;
     }
 
-    public void setAutoDecodeInfinitiveUnicodeStrings(
-        boolean autoDecodeInfinitiveUnicodeStrings) {
+    public void setAutoDecodeInfinitiveUnicodeStrings(boolean autoDecodeInfinitiveUnicodeStrings) {
         this.autoDecodeInfinitiveUnicodeStrings = autoDecodeInfinitiveUnicodeStrings;
     }
 
@@ -263,8 +257,7 @@ public class CborDecoder {
         return autoDecodeRationalNumbers;
     }
 
-    public void setAutoDecodeRationalNumbers(
-        boolean autoDecodeRationalNumbers) {
+    public void setAutoDecodeRationalNumbers(boolean autoDecodeRationalNumbers) {
         this.autoDecodeRationalNumbers = autoDecodeRationalNumbers;
     }
 
@@ -272,8 +265,7 @@ public class CborDecoder {
         return autoDecodeLanguageTaggedStrings;
     }
 
-    public void setAutoDecodeLanguageTaggedStrings(
-        boolean autoDecodeLanguageTaggedStrings) {
+    public void setAutoDecodeLanguageTaggedStrings(boolean autoDecodeLanguageTaggedStrings) {
         this.autoDecodeLanguageTaggedStrings = autoDecodeLanguageTaggedStrings;
     }
 
@@ -283,6 +275,27 @@ public class CborDecoder {
 
     public void setRejectDuplicateKeys(boolean rejectDuplicateKeys) {
         this.rejectDuplicateKeys = rejectDuplicateKeys;
+    }
+
+    /**
+     * Sets the given amount of bytes as maximum preallocation limit for arrays in
+     * all decoders. This prevents OutOfMemory exceptions on malicious CBOR with
+     * forged fixed length items. Note that items may exceed the given size when the
+     * decoded data actually contains much data. This may be limited by using a
+     * limiting stream.
+     *
+     * @param maxSize Maximum number of bytes to preallocate in array-based items.
+     *                Set to 0 to disable.
+     */
+    public void setMaxPreallocationSize(int maxSize) {
+        unsignedIntegerDecoder.setMaxPreallocationSize(maxSize);
+        negativeIntegerDecoder.setMaxPreallocationSize(maxSize);
+        byteStringDecoder.setMaxPreallocationSize(maxSize);
+        unicodeStringDecoder.setMaxPreallocationSize(maxSize);
+        arrayDecoder.setMaxPreallocationSize(maxSize);
+        mapDecoder.setMaxPreallocationSize(maxSize);
+        tagDecoder.setMaxPreallocationSize(maxSize);
+        specialDecoder.setMaxPreallocationSize(maxSize);
     }
 
 }
