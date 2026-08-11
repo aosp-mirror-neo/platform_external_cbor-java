@@ -1,7 +1,6 @@
 package co.nstant.in.cbor.examples;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.List;
 
@@ -19,17 +18,13 @@ import co.nstant.in.cbor.model.DataItem;
  */
 public class Example67Test {
 
-    private static final List<DataItem> VALUE = new CborBuilder()
-                    .addMap().end().build();
+    private static final List<DataItem> VALUE = new CborBuilder().addMap().end().build();
 
     private static final byte[] ENCODED_VALUE = new byte[] { (byte) 0xa0 };
 
     @Test
-    public void shouldEncode() throws CborException {
-        ByteArrayOutputStream byteOutputStream = new ByteArrayOutputStream();
-        CborEncoder encoder = new CborEncoder(byteOutputStream);
-        encoder.encode(VALUE);
-        Assert.assertArrayEquals(ENCODED_VALUE, byteOutputStream.toByteArray());
+    public void shouldEncode() {
+        Assert.assertArrayEquals(ENCODED_VALUE, CborEncoder.encodeToBytes(VALUE));
     }
 
     @Test

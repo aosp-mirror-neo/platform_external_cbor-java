@@ -2,6 +2,8 @@ package co.nstant.in.cbor.model;
 
 import java.util.Objects;
 
+import co.nstant.in.cbor.CborEncoder;
+
 public class DataItem {
 
     private final MajorType majorType;
@@ -16,7 +18,7 @@ public class DataItem {
         return majorType;
     }
 
-    public void setTag(int tag) {
+    public void setTag(long tag) {
         if (tag < 0) {
             throw new IllegalArgumentException("tag number must be 0 or greater");
         }
@@ -66,4 +68,15 @@ public class DataItem {
         }
     }
 
+    public DataItem getOuterTaggable() {
+        DataItem item = this;
+        while (item.getTag() != null) {
+            item = item.getTag();
+        }
+        return item;
+    }
+
+    public byte[] encodeToBytes() {
+        return CborEncoder.encodeToBytes(this);
+    }
 }

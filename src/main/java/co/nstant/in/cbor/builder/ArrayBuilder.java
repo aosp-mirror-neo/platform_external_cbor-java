@@ -5,8 +5,7 @@ import co.nstant.in.cbor.model.DataItem;
 import co.nstant.in.cbor.model.Map;
 import co.nstant.in.cbor.model.SimpleValue;
 
-public class ArrayBuilder<T extends AbstractBuilder<?>> extends
-                AbstractBuilder<T> {
+public class ArrayBuilder<T extends AbstractBuilder<?>> extends AbstractBuilder<T> {
 
     private final Array array;
 
@@ -47,6 +46,15 @@ public class ArrayBuilder<T extends AbstractBuilder<?>> extends
 
     public ArrayBuilder<T> add(String string) {
         add(convert(string));
+        return this;
+    }
+
+    public ArrayBuilder<T> tagged(long tag) {
+        DataItem item = array.peekLast();
+        if (item == null) {
+            throw new IllegalStateException("Can't add a tag before adding an item");
+        }
+        item.getOuterTaggable().setTag(tag);
         return this;
     }
 

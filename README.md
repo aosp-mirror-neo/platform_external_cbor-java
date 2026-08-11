@@ -7,8 +7,8 @@ A Java 7 implementation of [RFC 7049](http://tools.ietf.org/html/rfc7049): Conci
 [![Build Status](https://travis-ci.org/c-rack/cbor-java.svg?branch=master)](https://travis-ci.org/c-rack/cbor-java)
 [![Coverage Status](https://coveralls.io/repos/c-rack/cbor-java/badge.svg?branch=master&service=github)](https://coveralls.io/github/c-rack/cbor-java?branch=master)
 [![Coverity Scan Build Status](https://scan.coverity.com/projects/1218/badge.svg)](https://scan.coverity.com/projects/1218)
-[![Dependency Status](https://www.versioneye.com/user/projects/555e2fb6634daa30fb000ea0/badge.svg?style=flat)](https://www.versioneye.com/user/projects/555e2fb6634daa30fb000ea0)
-
+[![Code Quality: Java](https://img.shields.io/lgtm/grade/java/g/c-rack/cbor-java.svg)](https://lgtm.com/projects/g/c-rack/cbor-java/context:java)
+[![Total Alerts](https://img.shields.io/lgtm/alerts/g/c-rack/cbor-java.svg)](https://lgtm.com/projects/g/c-rack/cbor-java/alerts)
 
 ## Features
 
@@ -31,13 +31,13 @@ Add this to the dependencies section of your pom.xml file:
 <dependency>
     <groupId>co.nstant.in</groupId>
     <artifactId>cbor</artifactId>
-    <version>0.8</version>
+    <version>0.9</version>
 </dependency>
 ```
 
 ## Usage
 
-### Encoding Example
+### Encoding Examples
 
 ```java
 ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -51,6 +51,15 @@ new CborEncoder(baos).encode(new CborBuilder()
         .end()
     .build());
 byte[] encodedBytes = baos.toByteArray();
+```
+
+```java
+byte[] encodedBytes = CborEncoder.encodeToBytes(
+    new CborBuilder().add("text").add(1234).build());
+```
+
+```java
+byte[] encodedBytes = new UnsignedInteger(1234).encodeToBytes();
 ```
 
 ### Decoding Example
@@ -77,13 +86,29 @@ new CborDecoder(bais).decode(new DataItemListener() {
 });
 ```
 
+### Preserving order of map entries
+
+By default, [maps are encoded in canonical format](https://tools.ietf.org/html/rfc7049#section-3.9).
+If you want to preserve the order of map entries, use the encoder in non-canonical mode:
+
+```java
+ByteArrayOutputStream baos = new ByteArrayOutputStream();
+new CborEncoder(baos).nonCanonical().encode(new CborBuilder()
+    .addMap()
+        .put(1, "v1")
+        .put(0, "v2")
+        .end()
+    .build());
+byte[] encodedBytes = baos.toByteArray();
+```
+
 ## Contribution Process
 
 This project uses the [C4 process](https://rfc.zeromq.org/spec:42/C4/) for all code changes.
 
 ## License
 
-    Copyright 2013-2017 Constantin Rack
+    Copyright 2013-2023 Constantin Rack
  
     Licensed under the Apache License, Version 2.0 (the "License");
     you may not use this file except in compliance with the License.

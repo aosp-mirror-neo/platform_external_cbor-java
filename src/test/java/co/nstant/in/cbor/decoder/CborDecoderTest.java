@@ -1,11 +1,13 @@
 package co.nstant.in.cbor.decoder;
 
+import static org.hamcrest.core.StringContains.containsString;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThat;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -17,6 +19,7 @@ import co.nstant.in.cbor.CborDecoder;
 import co.nstant.in.cbor.CborEncoder;
 import co.nstant.in.cbor.CborException;
 import co.nstant.in.cbor.model.DataItem;
+import co.nstant.in.cbor.model.MajorType;
 import co.nstant.in.cbor.model.RationalNumber;
 import co.nstant.in.cbor.model.Tag;
 import co.nstant.in.cbor.model.UnsignedInteger;
@@ -78,77 +81,47 @@ public class CborDecoderTest {
 
     @Test(expected = CborException.class)
     public void shouldThrowOnRationalNumberDecode1() throws CborException {
-        List<DataItem> items = new CborBuilder()
-            .addTag(30)
-            .add(true)
-            .build();
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        CborEncoder encoder = new CborEncoder(baos);
-        encoder.encode(items);
-        ByteArrayInputStream bais = new ByteArrayInputStream(baos.toByteArray());
+        List<DataItem> items = new CborBuilder().addTag(30).add(true).build();
+        ByteArrayInputStream bais = new ByteArrayInputStream(CborEncoder.encodeToBytes(items));
         CborDecoder decoder = new CborDecoder(bais);
         decoder.decode();
     }
 
     @Test(expected = CborException.class)
     public void shouldThrowOnRationalNumberDecode2() throws CborException {
-        List<DataItem> items = new CborBuilder()
-            .addTag(30)
-            .addArray().add(true).end()
-            .build();
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        CborEncoder encoder = new CborEncoder(baos);
-        encoder.encode(items);
-        ByteArrayInputStream bais = new ByteArrayInputStream(baos.toByteArray());
+        List<DataItem> items = new CborBuilder().addTag(30).addArray().add(true).end().build();
+        ByteArrayInputStream bais = new ByteArrayInputStream(CborEncoder.encodeToBytes(items));
         CborDecoder decoder = new CborDecoder(bais);
         decoder.decode();
     }
 
     @Test(expected = CborException.class)
     public void shouldThrowOnRationalNumberDecode3() throws CborException {
-        List<DataItem> items = new CborBuilder()
-            .addTag(30)
-            .addArray().add(true).add(true).end()
-            .build();
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        CborEncoder encoder = new CborEncoder(baos);
-        encoder.encode(items);
-        ByteArrayInputStream bais = new ByteArrayInputStream(baos.toByteArray());
+        List<DataItem> items = new CborBuilder().addTag(30).addArray().add(true).add(true).end().build();
+        ByteArrayInputStream bais = new ByteArrayInputStream(CborEncoder.encodeToBytes(items));
         CborDecoder decoder = new CborDecoder(bais);
         decoder.decode();
     }
 
     @Test(expected = CborException.class)
     public void shouldThrowOnRationalNumberDecode4() throws CborException {
-        List<DataItem> items = new CborBuilder()
-            .addTag(30)
-            .addArray().add(1).add(true).end()
-            .build();
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        CborEncoder encoder = new CborEncoder(baos);
-        encoder.encode(items);
-        ByteArrayInputStream bais = new ByteArrayInputStream(baos.toByteArray());
+        List<DataItem> items = new CborBuilder().addTag(30).addArray().add(1).add(true).end().build();
+        ByteArrayInputStream bais = new ByteArrayInputStream(CborEncoder.encodeToBytes(items));
         CborDecoder decoder = new CborDecoder(bais);
         decoder.decode();
     }
 
     @Test
     public void shouldDecodeRationalNumber() throws CborException {
-        List<DataItem> items = new CborBuilder()
-            .addTag(30)
-            .addArray().add(1).add(2).end()
-            .build();
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        CborEncoder encoder = new CborEncoder(baos);
-        encoder.encode(items);
-        ByteArrayInputStream bais = new ByteArrayInputStream(baos.toByteArray());
+        List<DataItem> items = new CborBuilder().addTag(30).addArray().add(1).add(2).end().build();
+        ByteArrayInputStream bais = new ByteArrayInputStream(CborEncoder.encodeToBytes(items));
         CborDecoder decoder = new CborDecoder(bais);
         assertEquals(new RationalNumber(new UnsignedInteger(1), new UnsignedInteger(2)), decoder.decodeNext());
     }
 
     @Test
     public void shouldDecodeTaggedTags() throws CborException {
-        DataItem decoded = CborDecoder.decode(new byte[] {(byte) 0xC1, (byte) 0xC2, 0x02}).get(0);
+        DataItem decoded = CborDecoder.decode(new byte[] { (byte) 0xC1, (byte) 0xC2, 0x02 }).get(0);
 
         Tag outer = new Tag(1);
         Tag inner = new Tag(2);
@@ -161,19 +134,39 @@ public class CborDecoderTest {
 
     @Test
     public void shouldDecodeTaggedRationalNumber() throws CborException {
-        List<DataItem> items = new CborBuilder()
-            .addTag(1)
-            .addTag(30)
-            .addArray().add(1).add(2).end()
-            .build();
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        CborEncoder encoder = new CborEncoder(baos);
-        encoder.encode(items);
-        ByteArrayInputStream bais = new ByteArrayInputStream(baos.toByteArray());
+        List<DataItem> items = new CborBuilder().addTag(1).addTag(30).addArray().add(1).add(2).end().build();
+        ByteArrayInputStream bais = new ByteArrayInputStream(CborEncoder.encodeToBytes(items));
         CborDecoder decoder = new CborDecoder(bais);
 
         RationalNumber expected = new RationalNumber(new UnsignedInteger(1), new UnsignedInteger(2));
         expected.getTag().setTag(new Tag(1));
         assertEquals(expected, decoder.decodeNext());
+    }
+
+    @Test
+    public void shouldThrowOnItemWithForgedLength() throws CborException {
+        byte[] maliciousString = new byte[] { 0x7a, (byte) 0x80, 0x00, 0x00, 0x00 };
+        try {
+            CborDecoder.decode(maliciousString);
+            fail("Should have failed the huge allocation");
+        } catch (CborException e) {
+            assertThat("Exception message", e.getMessage(), containsString("limited to INTMAX"));
+        }
+
+        maliciousString = new byte[] { 0x7a, 0x7f, (byte) 0xff, (byte) 0xff, (byte) 0xfe };
+        try {
+            CborDecoder.decode(maliciousString);
+            fail("Should have failed the huge allocation");
+        } catch (OutOfMemoryError e) {
+            // Expected without limit
+        }
+        CborDecoder decoder = new CborDecoder(new ByteArrayInputStream(maliciousString));
+        decoder.setMaxPreallocationSize(1024);
+        try {
+            decoder.decode();
+            fail("Should have failed with unexpected end of stream exception");
+        } catch (CborException e) {
+            // Expected with limit
+        }
     }
 }
